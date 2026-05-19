@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ALKG - Agenda Profissional</title>
+    <!-- Vue.js 3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- Axios -->
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* Light Theme */
+            --primary: #1E3A8A; 
+            --primary-light: #3B82F6; 
+            --primary-hover: #2563EB;
+            --bg-body: #F8FAFC;
+            --bg-surface: #FFFFFF;
+            --text-main: #0F172A;
+            --text-muted: #64748B;
+            --border-color: #E2E8F0;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+            
+            --sidebar-width: 260px;
+            --sidebar-bg: var(--primary);
+            --sidebar-text: #FFFFFF;
+            
+            --shadow-sm: 0 1px 2px 0 rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.05);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.05);
+            
+            --table-hover: #F1F5F9;
+            --table-striped: #F8FAFC;
+            --input-bg: #FFFFFF;
+        }
+
+        [data-theme="dark"] {
+            /* Dark Theme (Slate) */
+            --primary: #0F172A; 
+            --primary-light: #3B82F6;
+            --primary-hover: #60A5FA;
+            --bg-body: #020617;
+            --bg-surface: #0F172A;
+            --text-main: #F8FAFC;
+            --text-muted: #94A3B8;
+            --border-color: #1E293B;
+            
+            --sidebar-bg: #020617;
+            --sidebar-text: #F8FAFC;
+            
+            --shadow-sm: 0 1px 2px 0 rgba(0,0,0,0.5);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.4), 0 2px 4px -2px rgba(0,0,0,0.4);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.5), 0 4px 6px -4px rgba(0,0,0,0.5);
+            
+            --table-hover: #1E293B;
+            --table-striped: #0B1120;
+            --input-bg: #0F172A;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            -webkit-font-smoothing: antialiased;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* Utilidades */
+        .flex { display: flex; }
+        .flex-col { flex-direction: column; }
+        .items-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .justify-center { justify-content: center; }
+        .gap-2 { gap: 0.5rem; }
+        .gap-4 { gap: 1rem; }
+        .w-full { width: 100%; }
+        .h-screen { height: 100vh; }
+        .text-center { text-align: center; }
+        .hidden { display: none !important; }
+        .mb-2 { margin-bottom: 0.5rem; }
+        .mb-4 { margin-bottom: 1rem; }
+        .mb-6 { margin-bottom: 1.5rem; }
+        .mt-4 { margin-top: 1rem; }
+        .p-4 { padding: 1rem; }
+        .p-6 { padding: 1.5rem; }
+        
+        .badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        [data-theme="light"] .badge-confirmado { background: #D1FAE5; color: #065F46; }
+        [data-theme="light"] .badge-cancelado { background: #FEE2E2; color: #991B1B; }
+        [data-theme="light"] .badge-pendente { background: #FEF3C7; color: #92400E; }
+        
+        [data-theme="dark"] .badge-confirmado { background: rgba(16, 185, 129, 0.2); color: #34D399; }
+        [data-theme="dark"] .badge-cancelado { background: rgba(239, 68, 68, 0.2); color: #F87171; }
+        [data-theme="dark"] .badge-pendente { background: rgba(245, 158, 11, 0.2); color: #FBBF24; }
+
+        /* Botões Redesign Premium */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.625rem 1.5rem;
+            border-radius: 9999px; /* Pill shape */
+            font-weight: 500;
+            font-size: 0.875rem;
+            cursor: pointer;
+            border: none;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: var(--shadow-sm);
+        }
+        .btn-primary { 
+            background: linear-gradient(135deg, var(--primary-light), var(--primary-hover)); 
+            color: white; 
+            box-shadow: 0 4px 14px 0 rgba(59, 130, 246, 0.39);
+        }
+        .btn-primary:hover { 
+            transform: translateY(-2px); 
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.5);
+        }
+        .btn-secondary { background: var(--bg-surface); color: var(--text-main); border: 1px solid var(--border-color); }
+        .btn-secondary:hover { background: var(--table-hover); transform: translateY(-1px); }
+        .btn-danger { background: linear-gradient(135deg, var(--danger), #DC2626); color: white; box-shadow: 0 4px 14px 0 rgba(239, 68, 68, 0.39); }
+        .btn-danger:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(239, 68, 68, 0.5); }
+        .btn-icon { padding: 0.5rem; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--bg-surface); border: 1px solid var(--border-color); color: var(--text-main); cursor: pointer; transition: all 0.2s;}
+        .btn-icon:hover { background: var(--table-hover); transform: scale(1.05); }
+
+        /* Inputs */
+        .form-group { margin-bottom: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem; }
+        .form-label { font-size: 0.875rem; font-weight: 500; color: var(--text-main); }
+        .form-control {
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border-color);
+            background-color: var(--input-bg);
+            color: var(--text-main);
+            border-radius: 0.75rem;
+            font-size: 0.875rem;
+            outline: none;
+            transition: all 0.2s;
+        }
+        .form-control:focus { border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2); }
+        select.form-control { cursor: pointer; }
+
+        /* Layout Principal */
+        .app-layout { display: flex; height: 100vh; overflow: hidden; }
+        
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--sidebar-bg);
+            color: var(--sidebar-text);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s ease, background-color 0.3s ease;
+            border-right: 1px solid var(--border-color);
+        }
+        .sidebar-header {
+            padding: 1.5rem;
+            font-size: 1.5rem;
+            font-weight: 700;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .nav-menu { flex: 1; padding: 1.5rem 0; list-style: none; }
+        .nav-item {
+            padding: 0.75rem 1.5rem;
+            margin: 0.25rem 1rem;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        [data-theme="light"] .nav-item { color: rgba(255,255,255,0.7); }
+        [data-theme="light"] .nav-item:hover, [data-theme="light"] .nav-item.active { background: rgba(255,255,255,0.1); color: white; }
+        
+        [data-theme="dark"] .nav-item { color: var(--text-muted); }
+        [data-theme="dark"] .nav-item:hover, [data-theme="dark"] .nav-item.active { background: rgba(59, 130, 246, 0.1); color: var(--primary-light); }
+        
+        /* Main Content */
+        .main-wrapper { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        
+        /* Header */
+        .top-header {
+            background: var(--bg-surface);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+        .header-user { display: flex; align-items: center; gap: 1rem; }
+        .user-info { font-size: 0.875rem; font-weight: 600; color: var(--text-main); }
+        .mobile-toggle { display: none; background: none; border: none; font-size: 1.25rem; color: var(--text-main); cursor: pointer; }
+
+        /* Content Area */
+        .content-area {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+        .page-title { font-size: 1.75rem; font-weight: 700; margin-bottom: 1.5rem; color: var(--text-main); letter-spacing: -0.02em; }
+
+        /* Cards do Dashboard */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .stat-card {
+            background: var(--bg-surface);
+            padding: 1.5rem;
+            border-radius: 1.25rem;
+            box-shadow: var(--shadow-md);
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+            border: 1px solid var(--border-color);
+            transition: transform 0.2s, box-shadow 0.2s, background-color 0.3s ease;
+        }
+        .stat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+        .stat-icon {
+            width: 3.5rem; height: 3.5rem; border-radius: 1rem;
+            display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
+        }
+        
+        [data-theme="light"] .icon-blue { background: #DBEAFE; color: var(--primary-light); }
+        [data-theme="light"] .icon-green { background: #D1FAE5; color: var(--success); }
+        [data-theme="dark"] .icon-blue { background: rgba(59, 130, 246, 0.2); color: var(--primary-light); }
+        [data-theme="dark"] .icon-green { background: rgba(16, 185, 129, 0.2); color: var(--success); }
+
+        .stat-info h3 { font-size: 0.875rem; color: var(--text-muted); font-weight: 500; }
+        .stat-info p { font-size: 1.75rem; font-weight: 700; color: var(--text-main); }
+
+        /* Layout em grade para conteudos */
+        .dashboard-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; }
+        @media (max-width: 1024px) { .dashboard-grid { grid-template-columns: 1fr; } }
+        
+        .card {
+            background: var(--bg-surface);
+            border-radius: 1.25rem;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+        .card-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card-title { font-weight: 600; font-size: 1.125rem; }
+        .card-body { padding: 1.5rem; }
+
+        /* Tabelas */
+        .table-responsive { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th { padding: 1rem 1.5rem; background: var(--table-striped); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--border-color); transition: background-color 0.3s ease; }
+        td { padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-color); font-size: 0.875rem; transition: border-color 0.3s ease; }
+        tbody tr { transition: background-color 0.2s; }
+        tbody tr:nth-child(even) { background: var(--table-striped); }
+        tbody tr:hover { background: var(--table-hover); }
+        .actions-cell { display: flex; gap: 0.5rem; }
+
+        /* Modais */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.6);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(8px);
+            animation: fadeIn 0.3s ease;
+        }
+        .modal-container {
+            background: var(--bg-surface);
+            border-radius: 1.5rem;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--border-color);
+        }
+        .modal-header { padding: 1.5rem 2rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+        .modal-title { font-size: 1.25rem; font-weight: 600; }
+        .btn-close { background: none; border: none; font-size: 1.25rem; cursor: pointer; color: var(--text-muted); transition: color 0.2s; }
+        .btn-close:hover { color: var(--text-main); }
+        .modal-body { padding: 2rem; overflow-y: auto; }
+        .modal-footer { padding: 1.5rem 2rem; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 1rem; background: var(--table-striped); border-bottom-left-radius: 1.5rem; border-bottom-right-radius: 1.5rem;}
+
+        /* Toasts */
+        .toast-container { position: fixed; bottom: 2rem; right: 2rem; z-index: 2000; display: flex; flex-direction: column; gap: 0.5rem; }
+        .toast {
+            padding: 1rem 1.5rem;
+            border-radius: 0.75rem;
+            color: white;
+            font-weight: 500;
+            font-size: 0.875rem;
+            box-shadow: var(--shadow-lg);
+            display: flex; align-items: center; gap: 0.75rem;
+            animation: slideLeft 0.3s ease;
+        }
+        .toast-success { background: var(--success); }
+        .toast-error { background: var(--danger); }
+
+        /* Toolbar / Filtros */
+        .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; gap: 1rem; flex-wrap: wrap; }
+        .filters { display: flex; gap: 1rem; flex-wrap: wrap; }
+
+        /* Animações */
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        @keyframes slideLeft { from { opacity: 0; transform: translateX(50px); } to { opacity: 1; transform: translateX(0); } }
+
+        /* Responsividade */
+        @media (max-width: 768px) {
+            .sidebar { position: fixed; z-index: 100; transform: translateX(-100%); height: 100%; }
+            .sidebar.open { transform: translateX(0); }
+            .mobile-toggle { display: block; }
+            .dashboard-grid { grid-template-columns: 1fr; }
+            .toolbar { flex-direction: column; align-items: stretch; }
+            .filters { flex-direction: column; }
+        }
+        
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid var(--border-color);
+            transition: border-color 0.3s;
+        }
+        .list-item:last-child { border-bottom: none; }
+        .list-item-content h4 { font-size: 0.875rem; color: var(--text-main); font-weight: 600; }
+        .list-item-content p { font-size: 0.75rem; color: var(--text-muted); }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- Layout Principal -->
+        <div class="app-layout">
+            <!-- Sidebar -->
+            <aside class="sidebar" :class="{ 'open': sidebarOpen }">
+                <div class="sidebar-header">
+                    <i class="fa-solid fa-calendar-check" style="color: var(--primary-light);"></i> ALKG
+                </div>
+                <ul class="nav-menu">
+                    <li class="nav-item" :class="{ active: currentView === 'dashboard' }" @click="changeView('dashboard')">
+                        <i class="fa-solid fa-chart-pie"></i> Dashboard
+                    </li>
+                    <li class="nav-item" :class="{ active: currentView === 'agenda' }" @click="changeView('agenda')">
+                        <i class="fa-solid fa-calendar-days"></i> Agenda
+                    </li>
+                    <li class="nav-item" :class="{ active: currentView === 'clientes' }" @click="changeView('clientes')">
+                        <i class="fa-solid fa-users"></i> Clientes
+                    </li>
+                    <li class="nav-item" :class="{ active: currentView === 'estatisticas' }" @click="changeView('estatisticas')">
+                        <i class="fa-solid fa-chart-line"></i> Estatísticas
+                    </li>
+                </ul>
+            </aside>
+
+            <!-- Main Content -->
+            <div class="main-wrapper">
+                <!-- Header -->
+                <header class="top-header">
+                    <button class="mobile-toggle" @click="sidebarOpen = !sidebarOpen">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <div style="flex:1"></div>
+                    <div class="header-user">
+                        <button class="btn-icon" @click="toggleTheme" title="Alternar Tema" style="border: none; background: transparent; font-size: 1.25rem;">
+                            <i :class="isDarkMode ? 'fa-solid fa-sun' : 'fa-solid fa-moon'" :style="{ color: isDarkMode ? '#FBBF24' : '#64748B' }"></i>
+                        </button>
+                        <span class="user-info">Bem-vindo, Admin</span>
+                    </div>
+                </header>
+
+                <!-- Content Area -->
+                <main class="content-area" @click="sidebarOpen = false">
+                    
+                    <!-- View: Dashboard -->
+                    <div v-if="currentView === 'dashboard'">
+                        <h2 class="page-title">Dashboard</h2>
+                        
+                        <div class="stats-grid">
+                            <div class="stat-card">
+                                <div class="stat-icon icon-blue"><i class="fa-solid fa-calendar-day"></i></div>
+                                <div class="stat-info">
+                                    <h3>Agendamentos Hoje</h3>
+                                    <p>{{ dashboardData.agendamentosHoje }}</p>
+                                </div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-icon icon-green"><i class="fa-solid fa-users"></i></div>
+                                <div class="stat-info">
+                                    <h3>Total de Clientes</h3>
+                                    <p>{{ dashboardData.totalClientes }}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="dashboard-grid">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h3 class="card-title">Agendamentos de Hoje</h3>
+                                    <button class="btn btn-primary btn-sm" style="padding: 0.4rem 1rem; font-size: 0.75rem;" @click="changeView('agenda')">Ver Todos</button>
+                                </div>
+                                <div class="card-body" style="padding: 0;">
+                                    <div class="table-responsive">
+                                        <table v-if="dashboardData.agendamentosDoDia && dashboardData.agendamentosDoDia.length > 0">
+                                            <thead>
+                                                <tr>
+                                                    <th>Horário</th>
+                                                    <th>Cliente</th>
+                                                    <th>Serviço</th>
+                                                    <th>Status</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr v-for="ag in dashboardData.agendamentosDoDia" :key="ag.id">
+                                                    <td>{{ ag.hora.substring(0,5) }}</td>
+                                                    <td>{{ ag.clientes?.nome }}</td>
+                                                    <td>{{ ag.servico }}</td>
+                                                    <td>
+                                                        <span :class="'badge badge-' + ag.status">{{ ag.status }}</span>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                        <div v-else class="p-6 text-center" style="color: var(--text-muted);">
+                                            Nenhum agendamento para hoje.
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="card">
+                                <div class="card-header">
+                                    <h3 class="card-title">Próximos Compromissos</h3>
+                                </div>
+                                <div class="card-body">
+                                    <div v-if="dashboardData.proximos && dashboardData.proximos.length > 0">
+                                        <div class="list-item" v-for="ag in dashboardData.proximos" :key="ag.id">
+                                            <div class="list-item-content">
+                                                <h4>{{ ag.hora.substring(0,5) }} - {{ ag.clientes?.nome }}</h4>
+                                                <p>{{ ag.servico }}</p>
+                                            </div>
+                                            <span :class="'badge badge-' + ag.status">{{ ag.status }}</span>
+                                        </div>
+                                    </div>
+                                    <div v-else class="text-center" style="color: var(--text-muted); padding: 1rem 0;">
+                                        Nenhum compromisso próximo.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- View: Agenda -->
+                    <div v-if="currentView === 'agenda'">
+                        <div class="toolbar">
+                            <h2 class="page-title" style="margin:0;">Agenda</h2>
+                            <button class="btn btn-primary" @click="openAgendamentoModal()">
+                                <i class="fa-solid fa-plus"></i> Novo Agendamento
+                            </button>
+                        </div>
+
+                        <div class="card mb-6">
+                            <div class="card-body">
+                                <div class="filters">
+                                    <div class="form-group" style="margin-bottom:0;">
+                                        <input type="date" v-model="filtros.data" class="form-control">
+                                    </div>
+                                    <div class="form-group" style="margin-bottom:0;">
+                                        <select v-model="filtros.status" class="form-control">
+                                            <option value="">Todos os Status</option>
+                                            <option value="confirmado">Confirmado</option>
+                                            <option value="pendente">Pendente</option>
+                                            <option value="cancelado">Cancelado</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group" style="margin-bottom:0; flex:1; min-width: 200px;">
+                                        <input type="text" v-model="filtros.busca" class="form-control" placeholder="Buscar cliente ou serviço...">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="table-responsive">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Data</th>
+                                            <th>Hora</th>
+                                            <th>Cliente</th>
+                                            <th>Serviço</th>
+                                            <th>Status</th>
+                                            <th>Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr v-for="ag in agendamentosFiltrados" :key="ag.id">
+                                            <td>{{ formatarData(ag.data) }}</td>
+                                            <td>{{ ag.hora.substring(0,5) }}</td>
+                                            <td>{{ ag.clientes?.nome }}</td>
+                                            <td>{{ ag.servico }}</td>
+                                            <td><span :class="'badge badge-' + ag.status">{{ ag.status }}</span></td>
+                                            <td class="actions-cell">
+                                                <button class="btn-icon" @click="openAgendamentoModal(ag)" title="Editar"><i class="fa-solid fa-pen"></i></button>
+                                                <button class="btn-icon" style="color:var(--danger)" @click="confirmDelete('agendamento', ag.id)" title="Excluir"><i class="fa-solid fa-trash"></i></button>
+                                            </td>
+                                        </tr>
+                                        <tr v-if="agendamentosFiltrados.length === 0">
+                                            <td colspan="6" class="text-center">Nenhum agendamento encontrado.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- View: Clientes -->
+                    <div v-if="currentView === 'clientes'">
+                        <div class="toolbar">
+                            <h2 class="page-title" style="margin:0;">Clientes</h2>
+                            <button class="btn btn-primary" @click="openClienteModal()">
+                                <i class="fa-solid fa-plus"></i> Novo Cliente
+                            </button>
+                        </div>
+
+                        <div class="card mb-6">
+                            <div class="card-body">
+                                <div class="form-group" style="margin-bottom:0; max-width: 400px;">
+                                    <input type="text" v-model="buscaCliente" class="form-control" placeholder="Buscar por nome ou telefone...">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="table-responsive">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Nome</th>
+                                            <th>Telefone</th>
+                                            <th>E-mail</th>
+                                            <th>Cadastrado em</th>
+                                            <th>Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr v-for="cliente in clientesFiltrados" :key="cliente.id">
+                                            <td>{{ cliente.nome }}</td>
+                                            <td>{{ cliente.telefone }}</td>
+                                            <td>{{ cliente.email || '-' }}</td>
+                                            <td>{{ formatarData(cliente.created_at.substring(0,10)) }}</td>
+                                            <td class="actions-cell">
+                                                <button class="btn-icon" @click="openClienteModal(cliente)" title="Editar"><i class="fa-solid fa-pen"></i></button>
+                                                <button class="btn-icon" style="color:var(--danger)" @click="confirmDelete('cliente', cliente.id)" title="Excluir"><i class="fa-solid fa-trash"></i></button>
+                                            </td>
+                                        </tr>
+                                        <tr v-if="clientesFiltrados.length === 0">
+                                            <td colspan="5" class="text-center">Nenhum cliente encontrado.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- View: Estatisticas -->
+                    <div v-if="currentView === 'estatisticas'">
+                        <h2 class="page-title">Estatísticas</h2>
+                        
+                        <div class="dashboard-grid mb-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h3 class="card-title">Agendamentos (Últimos 7 dias)</h3>
+                                </div>
+                                <div class="card-body">
+                                    <canvas id="chartDias"></canvas>
+                                </div>
+                            </div>
+                            
+                            <div class="card">
+                                <div class="card-header">
+                                    <h3 class="card-title">Status dos Agendamentos</h3>
+                                </div>
+                                <div class="card-body flex justify-center items-center">
+                                    <div style="width: 200px; height: 200px;">
+                                        <canvas id="chartStatus"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">Ranking de Serviços</h3>
+                            </div>
+                            <div class="card-body">
+                                <table v-if="Object.keys(estatisticasData.servicosRanking || {}).length > 0">
+                                    <thead>
+                                        <tr>
+                                            <th>Serviço</th>
+                                            <th>Quantidade</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr v-for="(qtd, servico) in estatisticasData.servicosRanking" :key="servico">
+                                            <td>{{ servico }}</td>
+                                            <td>{{ qtd }}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <div v-else class="text-center text-muted">Sem dados para exibir.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                </main>
+            </div>
+        </div>
+
+        <!-- Modal Agendamento -->
+        <div class="modal-overlay" v-if="showModalAgendamento">
+            <div class="modal-container">
+                <div class="modal-header">
+                    <h3 class="modal-title">{{ agendamentoForm.id ? 'Editar Agendamento' : 'Novo Agendamento' }}</h3>
+                    <button class="btn-close" @click="showModalAgendamento = false"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form @submit.prevent="saveAgendamento">
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label class="form-label">Cliente *</label>
+                            <select v-model="agendamentoForm.cliente_id" class="form-control" required>
+                                <option value="" disabled>Selecione um cliente</option>
+                                <option v-for="c in clientes" :key="c.id" :value="c.id">{{ c.nome }} ({{ c.telefone }})</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Serviço *</label>
+                            <input type="text" v-model="agendamentoForm.servico" class="form-control" placeholder="Ex: Corte de cabelo" required>
+                        </div>
+                        <div class="flex gap-4">
+                            <div class="form-group w-full">
+                                <label class="form-label">Data *</label>
+                                <input type="date" v-model="agendamentoForm.data" class="form-control" required>
+                            </div>
+                            <div class="form-group w-full">
+                                <label class="form-label">Hora *</label>
+                                <input type="time" v-model="agendamentoForm.hora" class="form-control" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Status</label>
+                            <select v-model="agendamentoForm.status" class="form-control">
+                                <option value="pendente">Pendente</option>
+                                <option value="confirmado">Confirmado</option>
+                                <option value="cancelado">Cancelado</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Observações</label>
+                            <textarea v-model="agendamentoForm.observacoes" class="form-control" rows="3"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" @click="showModalAgendamento = false">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Salvar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Cliente -->
+        <div class="modal-overlay" v-if="showModalCliente">
+            <div class="modal-container">
+                <div class="modal-header">
+                    <h3 class="modal-title">{{ clienteForm.id ? 'Editar Cliente' : 'Novo Cliente' }}</h3>
+                    <button class="btn-close" @click="showModalCliente = false"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form @submit.prevent="saveCliente">
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label class="form-label">Nome *</label>
+                            <input type="text" v-model="clienteForm.nome" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Telefone *</label>
+                            <input type="text" v-model="clienteForm.telefone" class="form-control" placeholder="(00) 00000-0000" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">E-mail</label>
+                            <input type="email" v-model="clienteForm.email" class="form-control">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" @click="showModalCliente = false">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Salvar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Confirmação de Exclusão -->
+        <div class="modal-overlay" v-if="showDeleteModal">
+            <div class="modal-container" style="max-width: 400px;">
+                <div class="modal-header">
+                    <h3 class="modal-title">Confirmar Exclusão</h3>
+                    <button class="btn-close" @click="showDeleteModal = false"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="modal-body">
+                    <p>Tem certeza que deseja excluir este registro?</p>
+                    <p v-if="deleteType === 'cliente'" style="color:var(--danger); font-size: 0.875rem; margin-top: 0.5rem;">
+                        <strong>Atenção:</strong> Todos os agendamentos vinculados a este cliente também serão excluídos.
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @click="showDeleteModal = false">Cancelar</button>
+                    <button class="btn btn-danger" @click="executeDelete">Excluir</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toasts Container -->
+        <div class="toast-container">
+            <div v-for="toast in toasts" :key="toast.id" :class="['toast', 'toast-' + toast.type]">
+                <i :class="toast.type === 'success' ? 'fa-solid fa-check-circle' : 'fa-solid fa-circle-exclamation'"></i>
+                {{ toast.message }}
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+
+        const api = axios.create({ baseURL: '/api' });
+
+        createApp({
+            data() {
+                return {
+                    currentView: 'dashboard',
+                    sidebarOpen: false,
+                    isDarkMode: localStorage.getItem('theme') === 'dark',
+                    
+                    // Dados
+                    clientes: [],
+                    agendamentos: [],
+                    dashboardData: {},
+                    estatisticasData: {},
+                    
+                    // Filtros
+                    filtros: { data: '', status: '', busca: '' },
+                    buscaCliente: '',
+                    
+                    // Modais e Forms
+                    showModalAgendamento: false,
+                    showModalCliente: false,
+                    showDeleteModal: false,
+                    deleteType: '',
+                    deleteId: null,
+                    
+                    agendamentoForm: { cliente_id: '', servico: '', data: '', hora: '', status: 'pendente', observacoes: '' },
+                    clienteForm: { nome: '', telefone: '', email: '' },
+                    
+                    // UI
+                    toasts: [],
+                    toastId: 0,
+                    
+                    chartDiasInstance: null,
+                    chartStatusInstance: null
+                }
+            },
+            computed: {
+                agendamentosFiltrados() {
+                    return this.agendamentos.filter(ag => {
+                        const matchData = !this.filtros.data || ag.data === this.filtros.data;
+                        const matchStatus = !this.filtros.status || ag.status === this.filtros.status;
+                        const buscaL = this.filtros.busca.toLowerCase();
+                        const matchBusca = !buscaL || 
+                            (ag.clientes?.nome && ag.clientes.nome.toLowerCase().includes(buscaL)) ||
+                            (ag.servico && ag.servico.toLowerCase().includes(buscaL));
+                        return matchData && matchStatus && matchBusca;
+                    });
+                },
+                clientesFiltrados() {
+                    const busca = this.buscaCliente.toLowerCase();
+                    if (!busca) return this.clientes;
+                    return this.clientes.filter(c => 
+                        c.nome.toLowerCase().includes(busca) || 
+                        c.telefone.includes(busca)
+                    );
+                }
+            },
+            methods: {
+                toggleTheme() {
+                    this.isDarkMode = !this.isDarkMode;
+                    const theme = this.isDarkMode ? 'dark' : 'light';
+                    document.documentElement.setAttribute('data-theme', theme);
+                    localStorage.setItem('theme', theme);
+                    
+                    // Atualizar modo do chart se necessário
+                    if (this.currentView === 'estatisticas') {
+                        this.renderCharts();
+                    }
+                },
+                changeView(view) {
+                    this.currentView = view;
+                    this.sidebarOpen = false;
+                    if (view === 'dashboard') this.loadDashboard();
+                    if (view === 'agenda') { this.loadAgendamentos(); this.loadClientes(); }
+                    if (view === 'clientes') this.loadClientes();
+                    if (view === 'estatisticas') this.loadEstatisticas();
+                },
+                showToast(message, type = 'success') {
+                    const id = this.toastId++;
+                    this.toasts.push({ id, message, type });
+                    setTimeout(() => {
+                        this.toasts = this.toasts.filter(t => t.id !== id);
+                    }, 3000);
+                },
+                formatarData(dataStr) {
+                    if (!dataStr) return '';
+                    const [y, m, d] = dataStr.split('-');
+                    return `${d}/${m}/${y}`;
+                },
+                
+                // --- API Calls ---
+                async loadDashboard() {
+                    try {
+                        const res = await api.get('/dashboard');
+                        this.dashboardData = res.data;
+                    } catch (e) {
+                        this.showToast('Erro ao carregar dashboard', 'error');
+                    }
+                },
+                async loadClientes() {
+                    try {
+                        const res = await api.get('/clientes');
+                        this.clientes = res.data;
+                    } catch (e) {
+                        this.showToast('Erro ao carregar clientes', 'error');
+                    }
+                },
+                async loadAgendamentos() {
+                    try {
+                        const res = await api.get('/agendamentos');
+                        this.agendamentos = res.data;
+                    } catch (e) {
+                        this.showToast('Erro ao carregar agendamentos', 'error');
+                    }
+                },
+                async loadEstatisticas() {
+                    try {
+                        const res = await api.get('/estatisticas');
+                        this.estatisticasData = res.data;
+                        this.$nextTick(() => {
+                            this.renderCharts();
+                        });
+                    } catch (e) {
+                        this.showToast('Erro ao carregar estatísticas', 'error');
+                    }
+                },
+
+                // --- Operações Cliente ---
+                openClienteModal(cliente = null) {
+                    if (cliente) {
+                        this.clienteForm = { ...cliente };
+                    } else {
+                        this.clienteForm = { nome: '', telefone: '', email: '' };
+                    }
+                    this.showModalCliente = true;
+                },
+                async saveCliente() {
+                    try {
+                        if (this.clienteForm.id) {
+                            await api.put(`/clientes/${this.clienteForm.id}`, this.clienteForm);
+                            this.showToast('Cliente atualizado!');
+                        } else {
+                            await api.post('/clientes', this.clienteForm);
+                            this.showToast('Cliente criado!');
+                        }
+                        this.showModalCliente = false;
+                        this.loadClientes();
+                    } catch (e) {
+                        this.showToast(e.response?.data?.error || 'Erro ao salvar cliente', 'error');
+                    }
+                },
+
+                // --- Operações Agendamento ---
+                openAgendamentoModal(agendamento = null) {
+                    if (this.clientes.length === 0) this.loadClientes();
+                    if (agendamento) {
+                        this.agendamentoForm = { ...agendamento, hora: agendamento.hora.substring(0,5) };
+                    } else {
+                        this.agendamentoForm = { cliente_id: '', servico: '', data: '', hora: '', status: 'pendente', observacoes: '' };
+                    }
+                    this.showModalAgendamento = true;
+                },
+                async saveAgendamento() {
+                    try {
+                        // Converter hora para formato correto HH:MM:SS para o banco se necessário, mas HH:MM funciona
+                        if (this.agendamentoForm.id) {
+                            await api.put(`/agendamentos/${this.agendamentoForm.id}`, this.agendamentoForm);
+                            this.showToast('Agendamento atualizado!');
+                        } else {
+                            await api.post('/agendamentos', this.agendamentoForm);
+                            this.showToast('Agendamento criado!');
+                        }
+                        this.showModalAgendamento = false;
+                        this.loadAgendamentos();
+                    } catch (e) {
+                        this.showToast(e.response?.data?.error || 'Erro ao salvar agendamento', 'error');
+                    }
+                },
+
+                // --- Exclusão ---
+                confirmDelete(type, id) {
+                    this.deleteType = type;
+                    this.deleteId = id;
+                    this.showDeleteModal = true;
+                },
+                async executeDelete() {
+                    try {
+                        await api.delete(`/${this.deleteType}s/${this.deleteId}`);
+                        this.showToast('Registro excluído!');
+                        this.showDeleteModal = false;
+                        if (this.deleteType === 'cliente') this.loadClientes();
+                        if (this.deleteType === 'agendamento') this.loadAgendamentos();
+                    } catch (e) {
+                        this.showToast('Erro ao excluir', 'error');
+                    }
+                },
+
+                // --- Gráficos ---
+                renderCharts() {
+                    if (!this.estatisticasData.agendamentosPorDia) return;
+
+                    // Destruir instâncias anteriores
+                    if (this.chartDiasInstance) this.chartDiasInstance.destroy();
+                    if (this.chartStatusInstance) this.chartStatusInstance.destroy();
+                    
+                    const textColor = this.isDarkMode ? '#94A3B8' : '#64748B';
+                    const gridColor = this.isDarkMode ? '#1E293B' : '#E2E8F0';
+
+                    Chart.defaults.color = textColor;
+
+                    // Gráfico de Barras (Últimos 7 dias)
+                    const ctxDias = document.getElementById('chartDias');
+                    if (ctxDias) {
+                        const labelsDias = Object.keys(this.estatisticasData.agendamentosPorDia).map(d => this.formatarData(d).substring(0,5));
+                        const dataDias = Object.values(this.estatisticasData.agendamentosPorDia);
+                        
+                        this.chartDiasInstance = new Chart(ctxDias, {
+                            type: 'bar',
+                            data: {
+                                labels: labelsDias,
+                                datasets: [{
+                                    label: 'Agendamentos',
+                                    data: dataDias,
+                                    backgroundColor: '#3B82F6',
+                                    borderRadius: 4
+                                }]
+                            },
+                            options: { 
+                                responsive: true, 
+                                scales: { 
+                                    y: { 
+                                        beginAtZero: true, 
+                                        ticks: { stepSize: 1, color: textColor },
+                                        grid: { color: gridColor }
+                                    },
+                                    x: {
+                                        ticks: { color: textColor },
+                                        grid: { display: false }
+                                    }
+                                } 
+                            }
+                        });
+                    }
+
+                    // Gráfico de Rosca (Status)
+                    const ctxStatus = document.getElementById('chartStatus');
+                    if (ctxStatus) {
+                        const { confirmado, pendente, cancelado } = this.estatisticasData.agendamentosPorStatus;
+                        this.chartStatusInstance = new Chart(ctxStatus, {
+                            type: 'doughnut',
+                            data: {
+                                labels: ['Confirmado', 'Pendente', 'Cancelado'],
+                                datasets: [{
+                                    data: [confirmado || 0, pendente || 0, cancelado || 0],
+                                    backgroundColor: ['#10B981', '#F59E0B', '#EF4444'],
+                                    borderWidth: this.isDarkMode ? 0 : 2,
+                                    borderColor: this.isDarkMode ? 'transparent' : '#ffffff'
+                                }]
+                            },
+                            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: textColor } } } }
+                        });
+                    }
+                }
+            },
+            mounted() {
+                if (this.isDarkMode) {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+                this.loadDashboard();
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
